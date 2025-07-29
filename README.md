@@ -73,3 +73,109 @@ export HF_TOKEN=your_actual_huggingface_token_here
 
 # --- Optional: Customize Hugging Face Endpoint ---
 # export HF_API_URL=https://api-inference.huggingface.co/models/your-preferred-model
+
+```
+
+## 🛠️ API Endpoints
+
+*   **`POST /api/v1/parse-and-summarize/`**
+    *   **Description:** Upload an HTML or text file containing product review data. The API processes the content and returns a structured `ProductSummary`.
+    *   **Request:** `multipart/form-data` with a file part named `file`.
+    *   **Response:** `200 OK` with a `ProductSummary` JSON object.
+    *   **Logic:** Checks cache first. If not found, parses (custom/LLM), finalizes, caches, and returns the summary.
+
+*   **`GET /api/v1/summaries/`**
+    *   **Description:** Retrieve a paginated list of previously parsed and stored `ProductSummary` objects.
+    *   **Query Parameters:**
+        *   `limit` (int, default 10): Number of summaries per page (1-100).
+        *   `offset` (int, default 0): Number of summaries to skip.
+    *   **Response:** `200 OK` with a JSON array of `ProductSummary` objects.
+
+*   **`GET /api/v1/health`**
+    *   **Description:** Check the health and configuration status of the Trust Lens API.
+    *   **Response:** `200 OK` with a `HealthMetrics` JSON object detailing service status, configured API keys, DB connection, and cache size estimate.
+
+*   **`GET /api/v1/logs/`**
+    *   **Description:** Access recent application logs for monitoring and debugging.
+    *   **Query Parameters:**
+        *   `limit` (int, default 50): Number of recent log entries to retrieve.
+    *   **Response:** `200 OK` with a JSON array of `LogEntry` objects.
+
+
+## 📁 Project Structure
+
+The codebase is organized for clarity and maintainability:
+```bash
+TrustLens_api/
+├── app/ # Main application package
+│ ├── init.py
+│ ├── main.py # FastAPI app instance, lifespan events
+│ ├── config.py # Configuration settings (API keys, DB)
+│ ├── database.py # Database interaction functions (SQLite)
+│ ├── models/ # Pydantic models for data validation
+│ │ ├── init.py
+│ │ ├── domain.py # Core data models (ProductSummary, ReviewItem)
+│ │ ├── api.py # API response models (HealthMetrics, LogEntry)
+│ ├── core/ # Core application logic
+│ │ ├── init.py
+│ │ ├── html_cleaner.py # HTML cleaning and preprocessing
+│ │ ├── site_detector.py # Logic to identify the e-commerce site
+│ │ ├── parsers/ # Custom site-specific parsers
+│ │ │ ├── init.py
+│ │ │ ├── amazon.py
+│ │ │ ├── aliexpress.py
+│ │ │ └── temu.py
+│ │ ├── llm_handler.py # LLM interaction, key rotation, fallback
+│ │ ├── processor.py # Main orchestration logic
+│ │ └── utils.py # General utility functions
+│ ├── api/ # API layer
+│ │ ├── init.py
+│ │ └── v1/ # API version 1
+│ │ ├── init.py
+│ │ ├── routes.py # API router setup
+│ │ └── endpoints/ # Individual endpoint handlers
+│ │ ├── init.py
+│ │ ├── parsing.py
+│ │ ├── summaries.py
+│ │ ├── health.py
+│ │ └── logs.py
+├── requirements.txt # Python dependencies
+├── README.md # This file
+└── run.py # Entry point script (optional)
+```
+
+## 🔮 Future Improvements & Ideas
+
+Here are several avenues for enhancing Trust Lens:
+
+1.  **Asynchronous Processing Queue:**
+    *   Implement a task queue (e.g., using Celery with Redis/RabbitMQ, or a simple database-based queue) to handle long-running parsing/LLM tasks asynchronously. The `/parse-and-summarize/` endpoint would return a `task_id` immediately, and clients would poll a `/task-status/{task_id}` endpoint for the result.
+2.  **Enhanced Authentication & Rate Limiting:**
+    *   Add API key-based authentication for accessing protected endpoints (like `/logs/`).
+    *   Implement more sophisticated rate limiting (e.g., per-API-key limits) using Redis or in-memory stores.
+3.  **Persistent Caching Backend:**
+    *   While SQLite provides basic caching, integrating Redis for the cache layer could offer better performance and scalability for high-frequency lookups.
+4.  **Improved Custom Parsers:**
+    *   Continuously refine and expand custom parsers for better accuracy and coverage of more e-commerce sites and page variations.
+5.  **Advanced Data Analysis:**
+    *   Perform sentiment analysis on individual reviews beyond just extracting text.
+    *   Cluster reviews by topic or sentiment.
+    *   Track price history if data is available.
+6.  **Frontend Dashboard:**
+    *   Develop a web interface to visualize summaries, compare products, and view logs/health metrics easily.
+7.  **Database Abstraction:**
+    *   Use an ORM like SQLAlchemy to make the database layer more flexible and allow easier switching between SQLite, PostgreSQL, etc.
+8.  **Containerization:**
+    *   Package the application using Docker for easier deployment and scaling.
+9.  **Testing Suite:**
+    *   Implement unit tests for parsers, LLM handlers, and core logic using `pytest`.
+
+
+```bash
+
+Explore the automatically generated interactive API documentation at:
+
+http://localhost:8000/docs (Swagger UI)
+http://localhost:8000/redoc (ReDoc)
+http://54.172.225.244:8000/docs ( server UI )
+```
